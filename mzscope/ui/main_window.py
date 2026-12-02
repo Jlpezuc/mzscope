@@ -867,9 +867,11 @@ class MainWindow(QMainWindow):
             self._update_trigger_label()
             return
         if paused:
-            # al pausar se muestra todo el buffer para poder navegar
-            t, d = self.buffer.latest_seconds(self.buffer.count * self.buffer.ts_seconds)
-            self._render(t, d, keep=None, follow=False)
+            # al pausar se dibuja solo lo visible (con margen) y con todo el detalle, como sin "Seguir".
+            # Dibujar todo el buffer obligaba a diezmarlo en bloques de cientos de muestras y una
+            # ventana corta se quedaba en unos pocos puntos min/max (ondas deformadas). Al moverse o
+            # alejarse con el raton en pausa _on_user_pan vuelve a dibujar el rango visible.
+            self._draw_visible()
         else:
             self.act_follow.setChecked(True)
 
