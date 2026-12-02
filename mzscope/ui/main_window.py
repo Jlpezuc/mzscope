@@ -112,6 +112,10 @@ class MainWindow(QMainWindow):
         self.act_follow = QAction("Seguir", self)
         self.act_follow.setCheckable(True)
         self.act_follow.setChecked(True)
+        self.act_autoscale = QAction("Autoescala Y", self)
+        self.act_autoscale.setShortcut(QKeySequence("A"))
+        self.act_autoscale.setToolTip("Escala Y automática en todos los gráficos a la vez (A); "
+                                      "deshace también el zoom vertical hecho con el ratón")
         self.act_theme = QAction("Tema claro" if self.settings.dark_theme else "Tema oscuro", self)
         self.act_png = QAction("Guardar imagen", self)
         self.act_csv = QAction("Guardar CSV", self)
@@ -144,6 +148,7 @@ class MainWindow(QMainWindow):
         hl.addWidget(self.cmb_mode)
         tb.addWidget(w)
         tb.addAction(self.act_follow)
+        tb.addAction(self.act_autoscale)
         tb.addSeparator()
         tb.addAction(self.act_fft)
         tb.addSeparator()
@@ -356,6 +361,7 @@ class MainWindow(QMainWindow):
         self.act_clear.triggered.connect(self._on_clear)
         self.act_fft.toggled.connect(self.fft_panel.setVisible)
         self.act_follow.toggled.connect(lambda v: setattr(self.plot_stack, "follow", v))
+        self.act_autoscale.triggered.connect(self._autoscale_all)
         self.act_theme.triggered.connect(self._toggle_theme)
         self.act_png.triggered.connect(self._save_png)
         self.act_csv.triggered.connect(self._save_csv)
@@ -480,6 +486,16 @@ class MainWindow(QMainWindow):
             self._refresh_structure()
         else:
             self.plot_stack.apply_plot_configs()
+
+    def _autoscale_all(self):
+        """Escala Y automatica en todos los graficos (como marcar la casilla en cada uno). Tambien
+        vale para los que ya la tenian pero se ampliaron con el raton (pyqtgraph la desactiva)."""
+        for p in self.settings.plots:
+            p.auto_y = True
+        self.plot_stack.apply_plot_configs()
+        self._on_plot_selected(self.plot_list.currentRow())     # casilla del grafico seleccionado
+        self.sp_plot_ymin.setEnabled(False)
+        self.sp_plot_ymax.setEnabled(False)
 
     def _on_plot_checked(self, item: QListWidgetItem):
         row = self.plot_list.row(item)
