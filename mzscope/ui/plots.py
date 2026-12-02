@@ -17,6 +17,13 @@ from ..settings import ChannelConfig, PlotConfig
 
 
 MAX_POINTS = 4000     # puntos por curva tras la decimacion min/max
+GAP_BRIDGE_SAMPLES = 8        # huecos de hasta tantas muestras (o bloques diezmados) se cruzan con la linea
+GAP_BRIDGE_FRACTION = 1 / 500  # ... o de hasta esta fraccion del tramo dibujado (~2 px: no se veria el corte)
+
+
+def decimation_block(n: int, max_points: int = MAX_POINTS) -> int:
+    """Muestras por bloque de ``decimate_minmax`` para ``n`` muestras (1 = sin diezmar)."""
+    return 1 if n <= max_points else int(np.ceil(2.0 * n / max_points))
 
 
 def decimate_minmax(t: np.ndarray, data: np.ndarray, max_points: int = MAX_POINTS) -> tuple[np.ndarray, np.ndarray]:
@@ -29,7 +36,7 @@ def decimate_minmax(t: np.ndarray, data: np.ndarray, max_points: int = MAX_POINT
     n = len(t)
     if n <= max_points:
         return t, data
-    k = int(np.ceil(2.0 * n / max_points))
+    k = decimation_block(n, max_points)
     m = n // k
     blk = data[:m * k].reshape(m, k, data.shape[1])
     lo = np.fmin.reduce(blk, axis=1)
@@ -39,6 +46,27 @@ def decimate_minmax(t: np.ndarray, data: np.ndarray, max_points: int = MAX_POINT
     out[1::2] = hi
     tt = np.repeat(t[:m * k:k], 2)
     return tt, out
+
+
+def bridge_gaps(t: np.ndarray, y: np.ndarray, max_gap: float):
+    """Prepara una traza para ``setData``: quita los NaN y une los puntos a ambos lados de cada
+    hueco que dure <= ``max_gap`` segundos; los huecos mas largos quedan cortados.
+
+    Hace falta porque con ``connect="finite"`` una muestra aislada entre dos NaN no se dibuja
+    (no tiene vecina con la que unirse): si la placa pierde muestras sueltas con frecuencia
+    (p. ej. una de cada dos, el A53 no da abasto) la traza sin diezmar desaparece entera, mientras
+    que diezmada (ventanas largas) se ve bien porque min/max de cada bloque salta los NaN.
+    Devuelve (x, y, connect) con ``connect`` = "all" o el array de pyqtgraph (True: unir i con i+1).
+    """
+    m = np.isfinite(y)
+    if not m.all():
+        t, y = t[m], y[m]
+    if len(t) < 2:
+        return t, y, "all"
+    jump = np.diff(t) > max_gap
+    if not jump.any():
+        return t, y, "all"
+    return t, y, np.append(~jump, False)
 
 
 class TimePlot(pg.PlotWidget):
@@ -171,17 +199,20 @@ class TimePlot(pg.PlotWidget):
             m = (t >= keep[0]) & (t <= keep[1])
             if m.any() and not m.all():
                 t, dd = t[m], dd[m]      # asi la decimacion reparte sus puntos solo entre lo visible
+        step = self.ts * decimation_block(len(t))     # separacion entre puntos dibujados
         tt, dd = decimate_minmax(t, dd)
-        return {"keys": [k for k, _, _ in traces], "t": tt, "data": dd, "legend": legend}
+        max_gap = max((GAP_BRIDGE_SAMPLES + 1.5) * step, GAP_BRIDGE_FRACTION * float(tt[-1] - tt[0]))
+        curves = [bridge_gaps(tt, dd[:, i], max_gap) for i in range(dd.shape[1])]
+        return {"keys": [k for k, _, _ in traces], "curves": curves, "legend": legend}
 
     def apply(self, res: dict | None):
         """Parte de dibujo (hilo de la GUI): setData con lo que devolvio ``compute``."""
         if not res:
             return
-        for i, key in enumerate(res["keys"]):
+        for key, (x, y, connect) in zip(res["keys"], res["curves"]):
             curve = self.curves.get(key)
             if curve is not None:                     # la estructura puede haber cambiado mientras se calculaba
-                curve.setData(res["t"], res["data"][:, i])
+                curve.setData(x, y, connect=connect)
         for key, text in res["legend"].items():
             lbl = self._legend_label(key)
             if lbl is not None:
