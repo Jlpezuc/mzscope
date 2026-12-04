@@ -77,7 +77,7 @@ el icono del scope: destino `pythonw.exe -m mzscope`, "iniciar en" la carpeta `m
    cada gráfico lo oculta sin quitarlo (conserva sus canales y ajustes, y no se calcula mientras
    está oculto); ▲/▼ (o Ctrl+↑/↓) cambian el orden de arriba a abajo, y los canales siguen a su gráfico.
 4. Pestaña **Control**: máquina de estados, botones y consignas.
-5. Barra superior: **Pausar** (espacio) muestra todo el buffer y permite zoom/pan con el ratón
+5. Barra superior: **■ Stop / ▶ Run** (espacio; rojo mientras corre, verde cuando está parado) congela el gráfico y permite recorrer todo el buffer con zoom/pan del ratón
    (rueda = zoom, arrastrar = mover, clic derecho = menú de pyqtgraph); **Seguir** vuelve a
    desplazar la ventana con los datos nuevos; **Captura única** limpia y captura una ventana;
    **FFT** abre el panel de espectro; **Guardar CSV / Guardar imagen**; **● Grabar** graba

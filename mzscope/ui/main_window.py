@@ -102,9 +102,13 @@ class MainWindow(QMainWindow):
         tb.setMovable(False)
         tb.setToolButtonStyle(Qt.ToolButtonTextOnly)
         self.addToolBar(tb)
-        self.act_run = QAction("Pausar", self)
+        # Run/Stop: marcado = parado (el grafico se congela; la adquisicion y la grabacion siguen)
+        self.act_run = QAction("■ Stop", self)
         self.act_run.setCheckable(True)
         self.act_run.setShortcut(QKeySequence("Space"))
+        self.act_run.setToolTip("Parar / reanudar el gráfico (espacio).\n"
+                                "Parado se puede recorrer todo el buffer con zoom y pan del ratón; "
+                                "la placa sigue enviando datos y la grabación continúa.")
         self.act_single = QAction("Captura única", self)
         self.act_clear = QAction("Limpiar", self)
         self.act_fft = QAction("FFT", self)
@@ -125,6 +129,9 @@ class MainWindow(QMainWindow):
         self.act_rec.setToolTip("Graba en outputs/mzscope_<fecha>.csv los canales marcados en 'Ver' (con escala y offset) "
                                 "y el tiempo desde el inicio de la grabación, hasta que se pulsa otra vez (R)")
         tb.addAction(self.act_run)
+        self.btn_run = tb.widgetForAction(self.act_run)
+        self.btn_run.setObjectName("runstop")      # verde/rojo segun el estado (theme.py)
+        self.btn_run.setProperty("stopped", False)
         tb.addAction(self.act_single)
         tb.addAction(self.act_clear)
         tb.addSeparator()
@@ -860,10 +867,13 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------ acciones
     def _on_pause(self, paused: bool):
         self.paused = paused
-        self.act_run.setText("Continuar" if paused else "Pausar")
+        self.act_run.setText("▶ Run" if paused else "■ Stop")
+        self.btn_run.setProperty("stopped", paused)
+        self.btn_run.style().unpolish(self.btn_run)
+        self.btn_run.style().polish(self.btn_run)
         if self.trigger_mode:
             if not paused and self.settings.trigger.sweep == "single" and not self.trigger.enabled:
-                self.trigger.arm()      # "Continuar" tras una captura unica = rearmar
+                self.trigger.arm()      # "Run" tras una captura unica = rearmar
             self._update_trigger_label()
             return
         if paused:
