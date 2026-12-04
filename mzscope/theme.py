@@ -54,6 +54,10 @@ def stylesheet_for(t: dict) -> str:
     QToolBar QToolButton {{ padding: 4px 8px; border-radius: 4px; }}
     QToolBar QToolButton:hover {{ background: {t['button']}; }}
     QToolBar QToolButton:checked {{ background: {t['accent']}; color: white; }}
+    QToolBar QToolButton#runstop {{ background: #c94b4b; color: white; font-weight: 700; min-width: 64px; }}
+    QToolBar QToolButton#runstop:hover {{ background: #d95c5c; }}
+    QToolBar QToolButton#runstop[stopped="true"] {{ background: #2e9d55; }}
+    QToolBar QToolButton#runstop[stopped="true"]:hover {{ background: #38b363; }}
     QStatusBar {{ background: {t['window']}; border-top: 1px solid {t['border']}; color: {t['muted']}; }}
     QTabWidget::pane {{ border: 1px solid {t['border']}; border-radius: 4px; top: -1px; }}
     QTabBar::tab {{ padding: 6px 12px; border: 1px solid {t['border']}; border-bottom: none;
